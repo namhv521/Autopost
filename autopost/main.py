@@ -5,7 +5,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox
 
-from autopost.browser.chrome import Chrome
+from autopost.browser.chrome import BrowserProfiles
 from autopost.platforms.tiktok import TikTok
 from autopost.scheduling.queue import PostQueue
 from autopost.ui.desktop import App
@@ -27,8 +27,9 @@ def main():
             return
         posts = PostQueue(DATA / "posts.sqlite3")
         try:
-            chrome = Chrome(DATA / "chrome", DATA / "chromedriver.exe")
-            App(root, posts, TikTok(chrome), chrome.close)
+            browsers = BrowserProfiles(DATA)
+            App(root, posts, lambda account_id, key: TikTok(browsers.for_account(account_id, key)),
+                browsers.close, DATA / "queued-videos")
             root.deiconify()
             root.mainloop()
         finally:

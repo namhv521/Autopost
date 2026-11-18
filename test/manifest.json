@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "Autopost TikTok Studio & Shop (GPMLogin Edition)",
+  "short_name": "Autopost TikTok",
+  "version": "2.0.0",
+  "description": "Tự động đăng & lên lịch video TikTok Studio hàng loạt (lẻ, thư mục, lô SP1-SP50), tùy chọn CÓ hoặc KHÔNG gắn giỏ hàng TikTok Shop, quét lượt xem & Trợ lý Studio cho GPMLogin.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Autopost TikTok Studio & Shop",
+    "default_popup": "ui/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "options_page": "ui/dashboard.html",
+  "background": {
+    "service_worker": "background/service_worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://www.tiktok.com/*",
+    "https://*.tiktok.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.tiktok.com/tiktokstudio/*",
+        "https://www.tiktok.com/creator-center/*"
+      ],
+      "js": [
+        "content/tiktok_studio.js",
+        "content/tiktok_analytics.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.tiktok.com/login*"
+      ],
+      "js": [
+        "content/tiktok_login.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

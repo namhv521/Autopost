@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Autopost TikTok GPMLogin</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="popup-body">
+  <div class="popup-header">
+    <div>
+      <div class="popup-brand">🎵 Autopost TikTok & Shop</div>
+      <div class="hint" id="activeAccountName">Đang tải kênh…</div>
+    </div>
+    <span class="pill" id="accountStatePill">Sẵn sàng</span>
+  </div>
+
+  <div class="popup-kpis">
+    <div class="popup-kpi">
+      <div class="num" id="kpiWaiting">0</div>
+      <div class="lbl">Đang chờ</div>
+    </div>
+    <div class="popup-kpi">
+      <div class="num" id="kpiDone">0</div>
+      <div class="lbl">Đã lên lịch/đăng</div>
+    </div>
+    <div class="popup-kpi">
+      <div class="num" id="kpiIssues">0</div>
+      <div class="lbl">Lỗi / Đối chiếu</div>
+    </div>
+  </div>
+
+  <div class="card" style="padding: 10px 12px; margin-bottom: 10px;">
+    <div style="font-weight: 700; font-size: 12px; margin-bottom: 3px;">Trạng thái thực thi</div>
+    <div class="hint" id="liveStatusText" style="color: var(--accent); font-weight: 600;">Sẵn sàng chạy lịch.</div>
+  </div>
+
+  <!-- Nút mở thẳng Lên lịch hàng loạt 50 Video ngay trên Popup -->
+  <div class="btn-row" style="margin-bottom: 8px;">
+    <button class="btn-primary" id="btnOpenBatch50" style="width: 100%; padding: 10px 14px; font-size: 13.5px;">
+      📁 Lên lịch hàng loạt 50 Video (Chỉ Video / Có SP)
+    </button>
+  </div>
+
+  <div class="btn-row" style="margin-bottom: 8px;">
+    <button id="btnOpenSingleCreate" style="flex: 1;">🎬 Đăng / Hẹn 1 Video</button>
+    <button id="btnOpenDashboard" style="flex: 1;">🎛 Bảng điều khiển</button>
+  </div>
+
+  <div class="btn-row" style="margin-bottom: 8px;">
+    <button class="btn-shop" id="btnStartQueue" style="flex: 1;">▶ Start / Chạy lịch</button>
+    <button id="btnStopQueue" style="flex: 1;">⏸ Tạm dừng</button>
+  </div>
+
+  <div class="btn-row">
+    <button id="btnOpenUpload" style="flex: 1;" class="btn-sm">⬆ Mở TikTok Upload</button>
+    <button id="btnOpenAnalytics" style="flex: 1;" class="btn-sm">📊 Mở Analytics</button>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

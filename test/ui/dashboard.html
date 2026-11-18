@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autopost TikTok Studio & Shop — Trung Tâm Điều Khiển GPMLogin</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== THANH BÊN (SIDEBAR) ==================== -->
+    <aside class="sidebar">
+      <div class="brand-title">🎵 Autopost</div>
+      <div class="brand-sub">TikTok Studio & Shop · GPMLogin</div>
+
+      <div class="sidebar-section">Phân hệ điều khiển</div>
+      <button class="nav-btn active" data-tab="tab-accounts">
+        <span>📊 Kênh & Tổng quan</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-batch">
+        <span>📁 Lên lịch hàng loạt 50 Video</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-create">
+        <span>🎬 Đăng / Hẹn 1 Video lẻ</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-queue">
+        <span>📋 Hàng đợi & Nhật ký</span>
+        <span class="nav-count" id="navWaitingBadge">0</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-companion">
+        <span>🤝 Trợ lý 1-Click</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-analytics">
+        <span>📈 Lượt xem (Analytics)</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-settings">
+        <span>⚙️ Cài đặt & GPMLogin</span>
+      </button>
+
+      <div class="sidebar-section">Nền tảng</div>
+      <button class="nav-btn platform-btn active" data-platform="tiktok">
+        <span>🎵 TikTok Studio</span>
+      </button>
+      <button class="nav-btn platform-btn" data-platform="facebook_page">
+        <span>📘 Facebook Fanpage</span>
+      </button>
+      <button class="nav-btn platform-btn" data-platform="youtube">
+        <span>▶️ YouTube Studio</span>
+      </button>
+      <button class="nav-btn platform-btn" data-platform="instagram">
+        <span>📸 Instagram Reels</span>
+      </button>
+      <button class="nav-btn platform-btn" data-platform="threads">
+        <span>🧵 Threads</span>
+      </button>
+
+      <div class="sidebar-tip">
+        <strong>Mẹo GPMLogin:</strong><br />
+        Chọn <em>"Lịch TikTok Studio"</em> để đẩy hết 10–50 video lên lịch gốc của TikTok, sau đó bạn có thể tắt profile GPMLogin mà bài vẫn tự đăng đúng giờ!
+      </div>
+    </aside>
+
+    <!-- ==================== VÙNG NỘI DUNG CHÍNH ==================== -->
+    <main class="main-area">
+      <!-- Thanh trạng thái trên cùng -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageHeaderTitle">Quản lý Kênh & Tổng quan Vận hành</h1>
+          <div class="topbar-status" id="globalLiveStatus">Sẵn sàng. Chọn kênh và thêm bài đăng để bắt đầu.</div>
+        </div>
+        <div class="topbar-right">
+          <label for="activeAccountSelect" class="hint" style="font-weight: 700;">Kênh đang chọn:</label>
+          <select id="activeAccountSelect" style="min-width: 210px; font-weight: 600;"></select>
+          <span class="pill" id="headerAccountState">Đang chạy lịch</span>
+          <button class="btn-primary btn-sm" id="btnHeaderRunNow">▶ Chạy hàng đợi</button>
+          <button class="btn-sm" id="btnHeaderOpenStudio">🌐 Mở TikTok Studio</button>
+        </div>
+      </header>
+
+      <!-- ==================== TAB 1: KÊNH & TỔNG QUAN ==================== -->
+      <section id="tab-accounts" class="tab-panel">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-value" id="dashKpiChannels">1</div>
+            <div class="kpi-label">Kênh đang quản lý</div>
+            <div class="kpi-hint">Trong profile GPMLogin này</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value" id="dashKpiWaiting">0</div>
+            <div class="kpi-label">Video đang chờ xử lý</div>
+            <div class="kpi-hint">Sẵn sàng đẩy lên TikTok</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value" id="dashKpiCompleted">0</div>
+            <div class="kpi-label">Đã hẹn giờ / Đã đăng</div>
+            <div class="kpi-hint">Hoàn tất trên TikTok Studio</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value" id="dashKpiViews">—</div>
+            <div class="kpi-label">Tổng lượt xem kênh</div>
+            <div class="kpi-hint" id="dashKpiViewsHint">Quét ở tab Lượt xem</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Danh sách Tài khoản / Hồ sơ Kênh TikTok</h2>
+              <div class="hint">Mỗi profile GPMLogin tự động có kho dữ liệu độc lập. Bạn cũng có thể tạo nhiều hồ sơ chiến dịch tại đây.</div>
+            </div>
+            <div class="btn-row">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+                <input type="checkbox" id="chkShowArchived" /> Hiện kênh đã xóa
+              </label>
+              <button class="btn-primary" id="btnShowAddAccount">+ Thêm hồ sơ kênh</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom: 14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tên kênh</th>
+                  <th>Nhóm / Chiến dịch</th>
+                  <th>Trạng thái</th>
+                  <th>Bài chờ</th>
+                  <th>Đã lên lịch / Đăng</th>
+                  <th>Lịch gần nhất</th>
+                  <th>Tự đăng nhập</th>
+                </tr>
+              </thead>
+              <tbody id="accountsTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="btn-row" style="margin-bottom: 10px;">
+            <button class="btn-primary" id="btnQuickGoBatch50">📁 Lên lịch hàng loạt 50 Video</button>
+            <button id="btnQuickGoSingle">🎬 Đăng / Hẹn 1 Video lẻ</button>
+            <button id="btnQuickGoQueue">📋 Xem Hàng đợi</button>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-shop" id="btnAccStart">▶ Start (Kiểm tra phiên & Chạy lịch)</button>
+            <button id="btnAccStop">⏸ Dừng lịch</button>
+            <button id="btnAccEdit">✏️ Sửa kênh / Tự đăng nhập…</button>
+            <button id="btnAccLogin">🔑 Mở trang Đăng nhập TikTok</button>
+            <button class="btn-danger" id="btnAccArchive">🗑 Xóa / Ẩn kênh</button>
+          </div>
+        </div>
+
+        <!-- Biểu mẫu thêm / sửa kênh ẩn mặc định -->
+        <div class="card hidden" id="accountModalCard" style="margin-top: 16px;">
+          <div class="card-header">
+            <h3 class="card-title" id="accountModalTitle">Thêm hồ sơ kênh TikTok</h3>
+          </div>
+          <form id="accountForm" class="form-grid">
+            <input type="hidden" id="accFormId" />
+            <div class="form-group">
+              <label class="field-label">Tên nhận biết kênh *</label>
+              <input type="text" id="accFormName" placeholder="VD: Shop Thời Trang Nữ #01" required />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Nhóm / Chiến dịch</label>
+              <input type="text" id="accFormGroup" placeholder="VD: Affiliate Quần Áo" value="Mặc định" />
+            </div>
+            <div class="form-group full">
+              <label class="field-label">Hashtag mặc định cho kênh</label>
+              <input type="text" id="accFormHashtags" value="#viral #trending #fyp" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Email / Username TikTok (Tùy chọn tự đăng nhập)</label>
+              <input type="text" id="accFormUser" placeholder="Để trống nếu đã đăng nhập sẵn bằng cookie GPMLogin" />
+            </div>
+            <div class="form-group">
+              <label class="field-label">Mật khẩu TikTok (Tùy chọn)</label>
+              <input type="password" id="accFormPass" placeholder="Để trống nếu không dùng tự đăng nhập" />
+            </div>
+            <div class="form-group full">
+              <label class="field-label">Ghi chú vận hành</label>
+              <input type="text" id="accFormNotes" placeholder="Proxy, ngành hàng, lưu ý..." />
+            </div>
+            <div class="form-group full btn-row">
+              <button type="submit" class="btn-primary">💾 Lưu hồ sơ kênh</button>
+              <button type="button" id="btnCancelAccountForm">Hủy</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: TẠO BÀI LẺ (CHỈ VIDEO HOẶC KÈM SẢN PHẨM) ==================== -->
+      <section id="tab-create" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="createFormHeading">Đăng hoặc Hẹn giờ 1 Video lẻ</h2>
+              <div class="hint">Mặc định chỉ đăng mỗi Video (không sản phẩm). Bạn có thể chuyển sang gắn giỏ hàng bất cứ lúc nào.</div>
+            </div>
+            <button id="btnResetCreateForm" class="btn-sm hidden">↩ Bỏ chỉnh sửa bài cũ</button>
+          </div>
+
+          <form id="singlePostForm" class="form-grid">
+            <input type="hidden" id="editPostId" />
+            <input type="checkbox" id="singleAttachCart" class="hidden" />
+
+            <!-- Bước 1: Lựa chọn rõ ràng Chỉ đăng Video hay Đăng kèm Sản phẩm -->
+            <div class="form-group full">
+              <label class="field-label">1. Chọn loại bài đăng *</label>
+              <div class="mode-choice-grid">
+                <label class="mode-choice-card selected-video" id="singleCardVideoOnly">
+                  <input type="radio" name="singlePostType" id="singleModeVideoOnly" value="video_only" checked />
+                  <div>
+                    <div class="mode-choice-title">🎬 Chỉ đăng mỗi Video (Không kèm sản phẩm)</div>
+                    <div class="mode-choice-desc">Tải video lên TikTok Studio và đăng / hẹn giờ bình thường. Bỏ qua hoàn toàn bước gắn giỏ hàng.</div>
+                  </div>
+                </label>
+
+                <label class="mode-choice-card" id="singleCardWithProduct">
+                  <input type="radio" name="singlePostType" id="singleModeWithProduct" value="with_product" />
+                  <div>
+                    <div class="mode-choice-title">🛒 Đăng Video KÈM Sản phẩm (Giỏ hàng TikTok)</div>
+                    <div class="mode-choice-desc">Tự động bấm + Add sản phẩm, tìm theo tên/mã ID và gắn giỏ hàng TikTok Shop vào video.</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Bước 2: Chọn tệp video -->
+            <div class="form-group full">
+              <label class="field-label">2. Chọn tệp Video (.mp4, .mov, .avi, .mkv, .webm) *</label>
+              <div class="dropzone" id="singleVideoDropzone">
+                <div style="font-weight: 700; font-size: 14px;" id="singleVideoLabel">
+                  📂 Nhấp để chọn video hoặc kéo-thả tệp video vào đây
+                </div>
+                <div class="hint" id="singleVideoSub">Video sẽ được lưu đệm an toàn vào kho cục bộ của Extension cho tới khi đăng xong.</div>
+                <input type="file" id="singleVideoInput" accept=".mp4,.mov,.avi,.mkv,.webm,video/*" class="hidden" />
+              </div>
+            </div>
+
+            <!-- Khối nhập sản phẩm CHỈ HIỆN khi chọn "Đăng kèm Sản phẩm" -->
+            <div class="form-group full hidden" id="singleCartPanel">
+              <div class="cart-toggle-panel enabled">
+                <div class="switch-title" style="margin-bottom: 6px;">
+                  🛒 Thông tin Sản phẩm gắn vào Giỏ hàng TikTok
+                  <span class="badge badge-cart" id="singleCartStateBadge">CÓ gắn sản phẩm</span>
+                </div>
+                <div class="cart-fields" id="singleCartFields" style="margin-top: 8px; padding-top: 10px;">
+                  <div class="form-group">
+                    <label class="field-label">Tên sản phẩm hoặc Mã ID sản phẩm cần tìm *</label>
+                    <input
+                      type="text"
+                      id="singleProductQuery"
+                      placeholder="VD: Áo Sơ Mi Đũi Cổ Tim Phối Ren Có Nơ Dáng Babydoll (hoặc ID sản phẩm)"
+                    />
+                    <span class="hint">Extension sẽ nhập từ khóa này vào ô Tìm kiếm sản phẩm trong TikTok Studio.</span>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="field-label">Tên hiển thị trên video (Tùy chọn)</label>
+                    <input
+                      type="text"
+                      id="singleProductAlias"
+                      maxlength="30"
+                      placeholder="Để trống để giữ tên mặc định"
+                    />
+                    <span class="hint">Tối đa 30 ký tự nếu muốn đặt tiêu đề ngắn gọn.</span>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="field-label">Nếu không tìm thấy sản phẩm trong giỏ hàng:</label>
+                    <select id="singleOnCartMissing">
+                      <option value="fail">Dừng & báo lỗi để kiểm tra (Tránh đăng thiếu giỏ hàng)</option>
+                      <option value="skip_cart">Bỏ qua giỏ hàng và vẫn tiếp tục đăng video</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="field-label">Thứ tự sản phẩm chọn trong kết quả tìm kiếm</label>
+                    <input type="number" id="singleProductIndex" min="1" max="20" value="1" />
+                    <span class="hint">Mặc định 1 = Chọn sản phẩm đầu tiên khớp từ khóa.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mô tả & Hashtag (Tùy chọn) -->
+            <div class="form-group">
+              <label class="field-label">3. Mô tả video (Tùy chọn — có thể để trống)</label>
+              <textarea id="singleCaption" placeholder="Để trống nếu chỉ muốn đăng mỗi video, hoặc nhập mô tả tại đây..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">Hashtag (Tùy chọn — có thể để trống)</label>
+              <textarea id="singleHashtags" placeholder="Để trống nếu không cần hashtag, hoặc chọn mẫu bên dưới..."></textarea>
+              <div class="btn-row" id="hashtagPresetBar" style="margin-top: 4px;">
+                <button type="button" class="btn-sm" id="btnClearSingleText">🧹 Để trống mô tả & hashtag</button>
+              </div>
+            </div>
+
+            <!-- Chế độ Đăng & Hẹn giờ -->
+            <div class="form-group">
+              <label class="field-label">4. Hình thức Đăng / Lên lịch</label>
+              <select id="singleScheduleMode">
+                <option value="tiktok_native">⏰ Hẹn giờ trực tiếp trên TikTok Studio (Đặt lịch xong tắt GPMLogin được)</option>
+                <option value="extension_queue">🕒 Hẹn giờ bằng Hàng đợi Extension (Giữ GPMLogin mở, đến giờ tự đăng)</option>
+                <option value="post_now">🚀 Đăng ngay lập tức</option>
+              </select>
+              <div class="hint" id="singleScheduleModeHint"></div>
+            </div>
+
+            <div class="form-group" id="singleDateTimeGroup">
+              <label class="field-label">Ngày & Giờ hẹn đăng (Giờ Việt Nam · UTC+7)</label>
+              <input type="text" id="singleScheduledWhen" placeholder="DD/MM/YYYY HH:MM" />
+              <div class="btn-row" style="margin-top: 4px;">
+                <button type="button" class="btn-sm quick-time-btn" data-mins="30">+30 phút</button>
+                <button type="button" class="btn-sm quick-time-btn" data-mins="60">+1 giờ</button>
+                <button type="button" class="btn-sm quick-time-btn" data-mins="180">+3 giờ</button>
+                <button type="button" class="btn-sm" id="btnQuickTomorrowMorning">07:00 Sáng mai</button>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <div id="singleFormFeedback" style="color: var(--error); font-weight: 600;"></div>
+              <div class="btn-row" style="margin-top: 6px;">
+                <button type="submit" class="btn-primary" id="btnSubmitSinglePost">💾 Lưu lịch & Đưa vào Hàng đợi</button>
+                <button type="button" id="btnSaveAndRunImmediately" class="btn-shop">⚡ Lưu & Chạy đẩy lên TikTok ngay</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: LÊN LỊCH HÀNG LOẠT 50 VIDEO ==================== -->
+      <section id="tab-batch" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">📁 Lên lịch hàng loạt 50 Video</h2>
+              <div class="hint">
+                Lên lịch tự động tới 50 video/đợt cho kênh đang chọn. Mặc định ở chế độ <strong>Chỉ đăng mỗi Video (không kèm sản phẩm)</strong> để bạn chạy nhanh gọn trước!
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <input type="checkbox" id="batchAttachCartDefault" class="hidden" />
+
+            <!-- BƯỚC 1: LỰA CHỌN RÕ RÀNG KHÔNG KÈM SẢN PHẨM (CHỈ VIDEO) HOẶC CÓ SẢN PHẨM -->
+            <div class="form-group full">
+              <label class="field-label">1. Chọn chế độ đăng hàng loạt *</label>
+              <div class="mode-choice-grid">
+                <label class="mode-choice-card selected-video" id="batchCardVideoOnly">
+                  <input type="radio" name="batchPostType" id="batchModeVideoOnly" value="video_only" checked />
+                  <div>
+                    <div class="mode-choice-title">🎬 Chỉ đăng mỗi Video (KHÔNG chọn đăng kèm sản phẩm)</div>
+                    <div class="mode-choice-desc">
+                      Chỉ tải lần lượt các video lên TikTok Studio và tự động đặt lịch đăng theo khung giờ. Không gắn giỏ hàng, không cần file sản phẩm.
+                    </div>
+                  </div>
+                </label>
+
+                <label class="mode-choice-card" id="batchCardWithProduct">
+                  <input type="radio" name="batchPostType" id="batchModeWithProduct" value="with_product" />
+                  <div>
+                    <div class="mode-choice-title">🛒 Đăng Video KÈM Sản phẩm (Gắn giỏ hàng TikTok Shop)</div>
+                    <div class="mode-choice-desc">
+                      Ghép tự động với file <code>SP.xlsx / SP.csv</code> hoặc danh sách tên sản phẩm để gắn giỏ hàng cho từng video trước khi hẹn giờ.
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- BƯỚC 2: Nguồn video hàng loạt + Giới hạn 50 video -->
+            <div class="form-group">
+              <label class="field-label">2. Chọn Thư mục hoặc Danh sách tệp Video *</label>
+              <div class="btn-row">
+                <button type="button" class="btn-primary" id="btnPickBatchDirectory">📁 Chọn Thư mục chứa Video</button>
+                <button type="button" id="btnPickBatchFiles">🎞 Chọn nhiều tệp Video…</button>
+                <input type="file" id="batchFilesInput" multiple accept=".mp4,.mov,.avi,.mkv,.webm,video/*" class="hidden" />
+              </div>
+              <div class="hint" id="batchSourceSummary">Chưa chọn thư mục hoặc tệp video (hỗ trợ cả thư mục thường lẫn thư mục con SP1..SP50).</div>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">Số lượng video tối đa lấy trong đợt này</label>
+              <div class="btn-row">
+                <input type="number" id="batchMaxVideos" value="50" min="1" max="200" style="width: 100px;" />
+                <span class="hint">Mặc định lấy tối đa <strong>50 video</strong> đầu tiên theo thứ tự tên tệp (1, 2, …, 50).</span>
+              </div>
+            </div>
+
+            <!-- KHỐI SẢN PHẨM GIỎ HÀNG (MẶC ĐỊNH ẨN KHI CHỌN "CHỈ ĐĂNG MỖI VIDEO") -->
+            <div class="form-group full hidden" id="batchProductSection">
+              <div class="cart-toggle-panel enabled">
+                <div class="card-header" style="margin-bottom: 8px;">
+                  <div class="switch-title">🛒 Cấu hình Danh sách Sản phẩm Giỏ hàng cho Lô Video</div>
+                  <div class="btn-row">
+                    <button type="button" class="btn-shop btn-sm" id="btnImportSpreadsheet">📊 Nạp file SP.xlsx / SP.csv</button>
+                    <input type="file" id="batchSpreadsheetInput" accept=".xlsx,.csv,.txt" class="hidden" />
+                  </div>
+                </div>
+                <div class="hint" id="batchMetaSummary" style="margin-bottom: 8px;">
+                  Nạp tệp Excel/CSV sản phẩm hoặc dán tên/mã ID sản phẩm vào ô dưới đây (mỗi dòng tương ứng với 1 video theo thứ tự).
+                </div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="field-label">Danh sách tên / ID sản phẩm (Mỗi dòng = 1 bài)</label>
+                    <textarea
+                      id="batchProductLines"
+                      placeholder="Dòng 1: Tên/ID sản phẩm cho Video 1&#10;Dòng 2: Tên/ID sản phẩm cho Video 2&#10;(Để trống dòng nào thì bài đó sẽ không gắn giỏ hàng)"
+                    ></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label">Xử lý nếu không tìm thấy sản phẩm trong giỏ hàng</label>
+                    <select id="batchOnCartMissing">
+                      <option value="fail">Dừng & báo lỗi bài đó để kiểm tra</option>
+                      <option value="skip_cart">Bỏ qua giỏ hàng & vẫn tiếp tục đăng video</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- BƯỚC 3: Mô tả & Hashtag (Tùy chọn) -->
+            <div class="form-group full">
+              <label class="field-label">3. Mô tả & Hashtag chung cho lô (Tùy chọn — để trống nếu chỉ muốn đăng video không chữ)</label>
+              <textarea
+                id="batchDefaultCaption"
+                style="min-height: 58px;"
+                placeholder="Để trống hoàn toàn nếu chỉ đăng mỗi video, hoặc nhập mô tả / #hashtag chung tại đây..."
+              ></textarea>
+              <div class="btn-row" style="margin-top: 4px;">
+                <button type="button" class="btn-sm" id="btnBatchClearCaption">🧹 Để trống (Chỉ đăng mỗi video không chữ)</button>
+                <button type="button" class="btn-sm" id="btnBatchAddDefaultTags">+ Chèn #viral #trending #fyp</button>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer;margin-left:8px;">
+                  <input type="checkbox" id="batchUseFilenameAsCaption" /> Dùng tên tệp video làm mô tả
+                </label>
+              </div>
+            </div>
+
+            <!-- BƯỚC 4: Bộ sinh khung giờ -->
+            <div class="form-group">
+              <label class="field-label">4. Chế độ lên lịch hàng loạt</label>
+              <select id="batchScheduleMode">
+                <option value="tiktok_native">⏰ Đẩy lên & Hẹn giờ trực tiếp trên TikTok Studio (Khuyên dùng)</option>
+                <option value="extension_queue">🕒 Lưu Hàng đợi Extension (Giữ GPMLogin mở đến giờ tự đăng)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">Thời điểm đăng bài đầu tiên (Giờ VN)</label>
+              <input type="text" id="batchStartTime" placeholder="DD/MM/YYYY HH:MM" />
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">Khoảng cách ngẫu nhiên giữa 2 bài liên tiếp</label>
+              <div class="btn-row">
+                <input type="number" id="batchIntervalMin" value="20" min="1" max="8760" style="width: 85px;" />
+                <span>đến</span>
+                <input type="number" id="batchIntervalMax" value="27" min="1" max="8760" style="width: 85px;" />
+                <select id="batchIntervalUnit" style="width: 130px;">
+                  <option value="minutes">Phút (VD: 20–27p)</option>
+                  <option value="hours">Giờ (VD: 10–15h)</option>
+                </select>
+              </div>
+              <span class="hint">Tự động làm tròn bội số 5 phút cho TikTok Studio và tự chuyển sang ngày mới khi qua 24:00.</span>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">Tùy chọn tệp gốc sau khi lưu vào hàng đợi</label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:8px;">
+                <input type="checkbox" id="batchDeleteOriginalFiles" />
+                Xóa tệp video gốc trong thư mục máy tính sau khi đã lưu bản sao vào Extension
+              </label>
+            </div>
+
+            <div class="form-group full btn-row">
+              <button type="button" id="btnGenerateBatchPreview">🔄 Tính lại Khung giờ & Xem trước</button>
+              <button type="button" class="btn-primary" id="btnCommitBatch" disabled>
+                🚀 Lên lịch hàng loạt <span id="batchCommitCount">0</span> Video (<span id="batchCommitModeText">Chỉ đăng Video - Không sản phẩm</span>)
+              </button>
+              <span id="batchFeedbackText" class="hint" style="font-weight: 600; color: var(--accent);"></span>
+            </div>
+          </div>
+
+          <!-- Bảng Xem Trước Lô 50 Video -->
+          <div id="batchPreviewSection" class="hidden" style="margin-top: 18px;">
+            <div class="card-header" style="margin-bottom: 8px;">
+              <h3 class="card-title" style="font-size: 15px;">Bảng Xem Trước Lịch Đăng (<span id="batchPreviewModeBadge">🎬 Chế độ: Chỉ đăng mỗi Video</span>)</h3>
+              <div class="btn-row hidden" id="batchPreviewCartToolbar">
+                <button type="button" class="btn-sm" id="btnBatchCheckAllCart">🛒 Bật giỏ hàng tất cả</button>
+                <button type="button" class="btn-sm" id="btnBatchUncheckAllCart">Bỏ giỏ hàng tất cả</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead id="batchPreviewTableHead"></thead>
+                <tbody id="batchPreviewTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: HÀNG ĐỢI & NHẬT KÝ THỰC THI ==================== -->
+      <section id="tab-queue" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div class="btn-row">
+              <h2 class="card-title" style="margin-right: 8px;">Hàng đợi bài đăng của kênh</h2>
+              <select id="queueStatusFilter">
+                <option value="all">Tất cả trạng thái</option>
+                <option value="waiting">Đang chờ</option>
+                <option value="running">Đang xử lý</option>
+                <option value="scheduled_native">Đã hẹn giờ trên TikTok</option>
+                <option value="posted">Đã đăng ngay</option>
+                <option value="failed">Lỗi</option>
+                <option value="unknown">Cần đối chiếu Studio</option>
+                <option value="cancelled">Đã hủy</option>
+              </select>
+            </div>
+            <div class="btn-row">
+              <button class="btn-primary btn-sm" id="btnQueueForceRunSelected" disabled>⚡ Đẩy bài chọn ngay</button>
+              <button class="btn-sm" id="btnQueueEditSelected" disabled>✏️ Sửa / Thử lại</button>
+              <button class="btn-danger btn-sm" id="btnQueueCancelSelected" disabled>🚫 Hủy lịch</button>
+              <button class="btn-danger btn-sm" id="btnQueueDeleteSelected" disabled>🗑 Xóa bài</button>
+              <button class="btn-sm" id="btnQueueClearFinished">🧹 Dọn bài đã xong</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Tệp Video</th>
+                  <th>Giỏ hàng TikTok</th>
+                  <th>Hình thức</th>
+                  <th>Giờ đăng (VN)</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="queueTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="hint" id="queueSelectedDetail" style="margin-top: 10px; font-weight: 600;">
+            Chọn một bài trong bảng để xem chi tiết hoặc thao tác.
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-header" style="margin-bottom: 10px;">
+            <h3 class="card-title" style="font-size: 15px;">🖥 Nhật ký thực thi trực tiếp (Live Console)</h3>
+            <button class="btn-sm" id="btnClearLogs">Xóa nhật ký</button>
+          </div>
+          <div class="log-box" id="liveLogConsole"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: TRỢ LÝ STUDIO 1-CLICK (ASSISTED MODE) ==================== -->
+      <section id="tab-companion" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">🤝 Bảng Trợ Lý Thao Tác Nhanh (Assisted Studio Companion Mode)</h2>
+              <div class="hint">
+                Dành cho trường hợp bạn muốn tự kiểm tra nhạc bản quyền / chọn ảnh bìa thủ công trên TikTok Studio nhưng nạp Video, Caption và Sản phẩm chỉ bằng 1 cú nhấp chuột!
+              </div>
+            </div>
+            <button class="btn-primary" id="btnCompanionOpenUpload">🌐 Mở trang Upload TikTok Studio</button>
+          </div>
+
+          <div id="companionEmptyState" class="hint">Hiện không có bài nào ở trạng thái Đang chờ cho kênh này.</div>
+
+          <div id="companionActivePanel" class="hidden">
+            <div class="card" style="background: #f8fafd; margin-bottom: 14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                  <span class="badge badge-waiting" id="compStepIndicator">Bài 1 / 1</span>
+                  <strong style="font-size: 16px; margin-left: 8px;" id="compVideoTitle">video.mp4</strong>
+                </div>
+                <div style="font-size: 15px; font-weight: 800; color: var(--accent);" id="compScheduledTime">
+                  🕒 Giờ hẹn: —
+                </div>
+              </div>
+
+              <div style="margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div>
+                  <div class="field-label">Mô tả & Hashtag:</div>
+                  <div class="hint" id="compCaptionPreview" style="white-space: pre-wrap; background:#fff; padding:8px; border-radius:6px; border:1px solid var(--border); margin-top:4px;"></div>
+                </div>
+                <div>
+                  <div class="field-label">Sản phẩm Giỏ hàng TikTok:</div>
+                  <div class="hint" id="compProductPreview" style="background:#fff; padding:8px; border-radius:6px; border:1px solid var(--border); margin-top:4px;"></div>
+                </div>
+              </div>
+
+              <div class="btn-row" style="margin-top: 14px;">
+                <button class="btn-primary" id="btnCompInjectVideo">⬆ 1-Click Nạp Video vào Tab TikTok</button>
+                <button id="btnCompCopyCaption">📋 Copy Mô tả + Hashtag</button>
+                <button id="btnCompCopyProduct">🛒 Copy Tên/ID Sản phẩm</button>
+                <button class="btn-shop" id="btnCompMarkDoneNext">✅ Đánh dấu Đã lên lịch & Sang bài tiếp ➔</button>
+              </div>
+              <div class="hint" id="compActionFeedback" style="margin-top: 8px; color: var(--accent); font-weight: 600;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: LƯỢT XEM / ANALYTICS ==================== -->
+      <section id="tab-analytics" class="tab-panel hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-value" id="anaTotalViews">—</div>
+            <div class="kpi-label">Tổng lượt xem kênh</div>
+            <div class="kpi-hint" id="anaPeriodHint">Số liệu từ TikTok Studio</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value" id="anaDeltaViews">—</div>
+            <div class="kpi-label">Tăng so với lần quét trước</div>
+            <div class="kpi-hint">Chênh lệch giữa 2 lần quét</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-value" id="anaVideoCount">0</div>
+            <div class="kpi-label">Số video đã đồng bộ</div>
+            <div class="kpi-hint">Lượt xem từng video</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Phân tích Hiệu suất & Lượt xem Kênh</h2>
+              <div class="hint" id="anaNoteText">Bấm "Quét số liệu tự động" để mở TikTok Analytics trong GPMLogin và thu thập lượt xem.</div>
+            </div>
+            <div class="btn-row">
+              <button id="btnOpenAnalyticsPage">🌐 Mở TikTok Analytics</button>
+              <button class="btn-primary" id="btnScanAnalytics">🔍 Quét số liệu tự động</button>
+              <button id="btnExportAnalyticsCsv">📥 Xuất CSV…</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <h3 style="font-size: 14px; margin: 0 0 8px;">Theo ngày</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Ngày</th>
+                      <th>Lượt xem</th>
+                    </tr>
+                  </thead>
+                  <tbody id="anaDailyBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="font-size: 14px; margin: 0 0 8px;">Theo từng video</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tiêu đề Video</th>
+                      <th>Lượt xem</th>
+                      <th>Ngày đăng</th>
+                    </tr>
+                  </thead>
+                  <tbody id="anaVideosBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 7: CÀI ĐẶT & HƯỚNG DẪN GPMLOGIN ==================== -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="card" style="margin-bottom: 16px;">
+          <div class="card-header">
+            <h2 class="card-title">⚙️ Cấu hình Vận hành Tự động</h2>
+          </div>
+          <form id="settingsForm" class="form-grid">
+            <div class="form-group">
+              <label class="field-label">Thời gian nghỉ giữa 2 video liên tiếp khi chạy lô (Giây)</label>
+              <input type="number" id="setCooldownSeconds" min="5" max="600" value="20" />
+              <span class="hint">Giúp thao tác tự nhiên và an toàn tài khoản khi đẩy liên tục 20–50 video.</span>
+            </div>
+            <div class="form-group">
+              <label class="field-label">Khoảng đệm tối thiểu cho lịch gốc TikTok Studio (Phút)</label>
+              <input type="number" id="setMinLeadMinutes" min="16" max="120" value="22" />
+              <span class="hint">TikTok yêu cầu giờ hẹn tối thiểu cách hiện tại ~15–20 phút.</span>
+            </div>
+            <div class="form-group full">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="setShowFloatingCompanion" checked />
+                Hiển thị Thanh Trợ Lý Nổi (Floating Widget) ở góc dưới bên phải trang TikTok Studio
+              </label>
+            </div>
+            <div class="form-group full">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="setAutoRetryLogin" checked />
+                Tự động điền thông tin đăng nhập nếu kênh có lưu Email/Username & Mật khẩu
+              </label>
+            </div>
+            <div class="form-group full">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="setCloseTabWhenIdle" />
+                Tự động đóng tab TikTok Studio sau khi gửi bài xong
+              </label>
+            </div>
+            <div class="form-group full">
+              <button type="submit" class="btn-primary">💾 Lưu cài đặt</button>
+              <span id="settingsSavedNotice" class="hint" style="margin-left: 10px; color: var(--success); font-weight: 700;"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom: 10px;">📖 Hướng dẫn thêm Extension vào GPMLogin</h2>
+          <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px;">
+            <li>
+              <strong>Cách 1 — Thêm cho nhiều Profile trực tiếp trong phần mềm GPMLogin:</strong><br />
+              Mở GPMLogin ➔ Vào mục <strong>Quản lý Extension (Extensions)</strong> hoặc <strong>Cấu hình mặc định / Sửa Profile</strong> ➔ Chọn đường dẫn thư mục giải nén trỏ thẳng tới thư mục <code>C:\Su\tools\Autopost\test</code> (hoặc nén nội dung bên trong thư mục <code>test</code> thành file <code>.zip</code> nếu bản GPMLogin của bạn yêu cầu tải file zip).
+            </li>
+            <li>
+              <strong>Cách 2 — Thêm trực tiếp trong cửa sổ trình duyệt của Profile GPMLogin:</strong><br />
+              Bấm <strong>Start</strong> mở Profile trong GPMLogin ➔ Nhập <code>chrome://extensions</code> lên thanh địa chỉ ➔ Bật <strong>Chế độ dành cho nhà phát triển (Developer mode)</strong> ở góc trên bên phải ➔ Bấm <strong>Tải tiện ích đã giải nén (Load unpacked)</strong> ➔ Chọn thư mục <code>C:\Su\tools\Autopost\test</code>.
+            </li>
+            <li>
+              <strong>Lên lịch Có hoặc Không gắn giỏ hàng TikTok:</strong><br />
+              Ở cả tab <em>Tạo bài lẻ</em> và <em>Lên lịch Lô / Thư mục</em>, bạn có nút gạt <strong>🛒 Gắn giỏ hàng TikTok Shop</strong>. Khi bật, Extension sẽ tự bấm <code>+ Add / + Thêm</code>, tìm sản phẩm theo tên/ID, chọn sản phẩm và gắn vào video trước khi đặt lịch hoặc đăng. Khi tắt, Extension sẽ bỏ qua bước giỏ hàng và đăng video bình thường!
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ==================== TAB NỀN TẢNG MỞ RỘNG ==================== -->
+      <section id="tab-other-platform" class="tab-panel hidden">
+        <div class="card">
+          <h2 class="card-title" id="otherPlatformTitle">Quản lý Nền tảng</h2>
+          <p class="hint" style="margin: 10px 0 16px;">
+            Mô-đun tự động hóa chuyên sâu hiện tập trung vào <strong>TikTok Studio & TikTok Shop</strong>. Bạn có thể mở nhanh trang Studio chính thức của nền tảng này ngay trong profile GPMLogin hiện tại để làm việc:
+          </p>
+          <button class="btn-primary" id="btnOpenOtherPlatformStudio">🌐 Mở Trang Studio Chính Thức</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>
