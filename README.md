@@ -1,47 +1,55 @@
-# Autopost TikTok
+# Autopost TikTok — Nhân Chrome ShardX + Proxy Tĩnh
 
-App Windows dùng Chrome để đăng video TikTok. Cài Python 3.10 trở lên và Google Chrome, rồi chạy trong thư mục Autopost.
+Công cụ tự động hóa đăng nhập TikTok, lấy mã xác minh qua `socialautopro.com` (**Server V2**), cập nhật trang cá nhân (**Ảnh đại diện + Tên tiếng Việt ngẫu nhiên + Tiểu sử**) và **Lên lịch đăng video hàng loạt trên TikTok Studio** — sử dụng hoàn toàn **nhân Chrome chống vân tay `ShardX`** đã cài sẵn trên máy (**không sử dụng GPMLogin**).
+
+---
+
+## 1. Kiến trúc thư mục `scripts/` (mỗi file là một bước, nghỉ ngẫu nhiên 7–10 giây)
+
+Học theo cấu trúc của `C:\Su\tools\AutoregTik\scripts\`, toàn bộ quy trình được chia thành **8 script độc lập** trong thư mục `scripts/`. Sau các thao tác có đặt độ trễ và giữa các bước, công cụ nghỉ ngẫu nhiên **7–10 giây** theo mặc định.
+
+| STT | File hành động | Nhiệm vụ chính |
+|---|---|---|
+| 01 | `scripts/01_mo_shardx_va_gan_proxy.py` | Mở nhân Chrome `ShardX` với profile độc lập cho từng tài khoản, gắn Proxy tĩnh (`LocalProxyRelay` hỗ trợ proxy có `user:pass`) và xác nhận IP thoát thật. |
+| 02 | `scripts/02_vao_tiktok_va_dang_nhap.py` | Vào `https://www.tiktok.com/login/phone-or-email/email`, nhập Email & Mật khẩu TikTok. Tự phát hiện nếu tài khoản vào thẳng hoặc yêu cầu mã xác minh Email. |
+| 03 | `scripts/03_lay_ma_otp_hotmail.py` | Nếu TikTok yêu cầu mã truy cập: mở `https://socialautopro.com/tools/hotmail-oauth`, chuyển sang **Server V2**, nhập toàn bộ chuỗi OAuth Hotmail (tự bỏ số thứ tự đầu dòng như `2. `) và trích xuất mã 6 số. |
+| 04 | `scripts/04_nhap_ma_otp_dang_nhap.py` | Nhập mã xác minh 6 số vào TikTok và xác nhận hoàn tất đăng nhập. |
+| 05 | `scripts/05_vao_profile_doi_avatar.py` | Vào trang Profile tài khoản, bấm **Edit profile / Sửa hồ sơ**, chọn ngẫu nhiên 1 ảnh từ `data/avatars/` và áp dụng làm ảnh đại diện mới. |
+| 06 | `scripts/06_doi_ten_va_tieu_su.py` | Random 1 họ tên tiếng Việt tự nhiên, đổi **Tên hiển thị (Name)**, chọn ngẫu nhiên **Tiểu sử (Bio)** từ `data/bios.txt` và bấm Lưu hồ sơ. |
+| 07 | `scripts/07_len_lich_dang_bai.py` | Mở `TikTok Studio Upload`, nạp lần lượt N video từ `data/videos/`, điền mô tả + hashtag, bật **Schedule / Lên lịch** và hẹn Ngày + Giờ:Phút (bội số 5 phút), chuyển video đã hẹn vào `data/videos/_scheduled/`. |
+| 08 | `scripts/08_dong_shardx_va_luu_ket_qua.py` | Đóng trình duyệt `ShardX`, giải phóng `LocalProxyRelay` và xuất kết quả ra `data/autopost_tracker.xlsx`. |
+
+---
+
+## 2. Định dạng dòng tài khoản đầu vào (`accounts.txt` / Excel `AutoregTik`)
+
+Bạn có thể dán trực tiếp các dòng copy từ file `accounts_tracker.xlsx` của `AutoregTik` (15 cột phân cách bằng phím Tab) hoặc bấm **📂 Nạp từ Excel (.xlsx)** ngay trên giao diện:
+
+- Công cụ tự động lọc các dòng **thỏa mãn điều kiện** (có Email + Mật khẩu hợp lệ, Kết quả đăng ký `Thành công`, trạng thái `Live`).
+- Tự động lấy Email (cột 2), Mật khẩu TikTok (cột 3), Username/Link kênh (cột 4–5) và chuỗi Hotmail OAuth đầy đủ ở cột 13 (tự cắt số thứ tự đầu dòng như `2. ` trước khi gửi lên `Server V2`).
+
+---
+
+## 3. Cách chạy ứng dụng
+
+### Cách 1: Giao diện Desktop (Khuyên dùng)
 
 ```powershell
-python -m pip install -r requirements.txt
 python app.py
 ```
 
-Lần đầu mở Chrome, Selenium Manager có thể tải ChromeDriver tương thích qua Internet.
-Nếu Selenium Manager tải lỗi, đặt ChromeDriver cùng phiên bản chính với Chrome tại `%LOCALAPPDATA%\AutopostTikTok\chromedriver.exe`. Nếu Chrome tự cập nhật sang phiên bản chính mới, cập nhật driver tại đường dẫn đó hoặc bỏ tệp để Selenium Manager tự chọn lại.
+Hoặc nhấp đúp vào file `start.bat`.
 
-1. Chọn **TikTok** ở thanh bên. Chọn tài khoản trong bảng hoặc bấm **Thêm tài khoản**.
-2. Bấm **Start**. App mở profile Chrome riêng và dùng phiên TikTok đã lưu. Nếu chưa có phiên, đăng nhập hoặc xác minh trong Chrome rồi bấm **Start** lần nữa. Bạn có thể dùng **Thông tin tự đăng nhập…** để lưu email hoặc tên đăng nhập và mật khẩu trong Windows Credential Manager.
-3. Bấm **Tạo bài** để chọn video và nhập mô tả hoặc hashtag nếu cần. Chọn **Đăng ngay** hoặc **Hẹn giờ** theo định dạng `DD/MM/YYYY HH:MM` (giờ Việt Nam, UTC+7).
-4. Trong **Hàng đợi**, chọn bài để xem chi tiết, sửa hoặc hủy bài đang chờ. Bài lỗi trước khi gửi có thể thử lại qua **Sửa / thử lại**.
+1. **Tab 1 (`Tài khoản & Proxy tĩnh`)**: Dán danh sách tài khoản vào ô bên trái (hoặc nạp từ `.xlsx`), dán danh sách proxy tĩnh vào ô bên phải rồi bấm Lưu.
+2. **Tab 2 (`Hồ sơ & Lịch đăng`)**: Bỏ ảnh đại diện vào `data/avatars/`, bỏ video vào `data/videos/`, chỉnh câu tiểu sử hoặc khung giờ hẹn đăng nếu muốn.
+3. **Tab 3 (`Chạy tự động & Theo dõi tiến độ`)**: Bấm **▶ CHẠY TỰ ĐỘNG HÀNG LOẠT (ShardX)** hoặc **▶ Chạy thử 1 acc đầu**.
 
-Mỗi tài khoản có hàng đợi riêng. Có thể bấm **Start** cho nhiều tài khoản. App xử lý từng bài lần lượt bằng profile tương ứng và tự đóng Chrome khi rảnh. Dùng **Dừng** để tạm dừng lịch của tài khoản đang chọn. Lịch và profile từ bản cũ thuộc **TikTok mặc định**. Bấm **Start** cho tài khoản đó để tiếp tục lịch sau khi nâng cấp.
+### Cách 2: Chạy qua dòng lệnh (CLI)
 
-**Xóa tài khoản** dừng lịch và ẩn tài khoản khỏi danh sách. Để lấy lại lịch và profile, bật **Hiện tài khoản đã xóa**, chọn tài khoản rồi bấm **Khôi phục**. Thanh bên có mục Fanpage, YouTube, Instagram và Threads dành cho các tích hợp tiếp theo.
+```powershell
+# Chạy toàn bộ tài khoản thỏa mãn trong accounts.txt với proxy tĩnh trong proxies.txt
+python -m scripts.pipeline --accounts accounts.txt --proxies proxies.txt --videos-dir data/videos --avatars-dir data/avatars
 
-Lịch do Autopost thực thi. Giữ app chạy và máy thức để gửi đúng giờ. Bài quá hạn còn chờ sẽ được xử lý khi mở lại app. Video được đọc từ đường dẫn đã chọn lúc gửi, vì vậy hãy giữ tệp ở vị trí đó.
-
-Trong **Lên lịch thư mục**, chọn thư mục, nhập ngày giờ bài đầu tiên và khoảng cách ngẫu nhiên giữa các bài tính bằng giờ. Mặc định là 10–15 giờ. App đọc video trong thư mục đã chọn, xếp theo tên dạng `1, 2, 10` và tự cộng sang ngày mới khi qua nửa đêm.
-
-Với mỗi video nhập thành công, app lưu một bản vào `%LOCALAPPDATA%\AutopostTikTok\queued-videos`, ghi lịch vào SQLite rồi xóa tệp gốc. App dọn bản lưu sau khi TikTok xác nhận đã nhận bài. Bài hủy, lỗi hoặc cần đối chiếu vẫn giữ bản lưu. Nếu nhập dừng giữa chừng, xem kết quả trong tab **Lên lịch thư mục**.
-
-Nếu bài hiện **Cần đối chiếu**, mở Studio để xác minh trước khi tạo lại. App dùng một profile Chrome riêng và lưu lịch trong `%LOCALAPPDATA%\AutopostTikTok`.
-
-Trong tab **Lượt xem**, bấm **Quét số liệu** để mở TikTok Analytics trong profile Chrome của tài khoản đang chọn rồi tự đọc số liệu: tổng lượt xem kênh, lượt xem theo ngày và lượt xem từng video. App lưu lịch sửa các lần quét vào SQLite để xem phần tăng lên theo thời gian, và **Xuất CSV…** để xuất báo cáo. Cần đăng nhập tài khoản bằng **Start** trước khi quét; nếu trang chưa hiển thị, bấm **Mở TikTok Analytics** và kiểm tra trong Chrome rồi quét lại.
-
-## Cấu trúc thư mục
-
-```text
-app.py                      Điểm chạy
-autopost/
-  main.py                   Khởi tạo app và đường dẫn dữ liệu
-  ui/desktop.py             Giao diện và vòng chạy hàng đợi
-ui/accounts_page.py       Quản lý tài khoản TikTok
-  scheduling/queue.py       Lịch đăng, trạng thái và lưu SQLite
-  browser/chrome.py          Mở và đóng Chrome với profile được truyền vào
-platforms/analytics.py     Đọc và chuẩn hóa số liệu lượt xem từ TikTok Studio
-  platforms/tiktok.py        Đăng nhập, tải và đăng qua TikTok Studio
-srcold/                     Script và dữ liệu nguồn để tham chiếu
+# Chạy thử 1 tài khoản đầu tiên, giữ cửa sổ ShardX mở sau khi hoàn tất
+python -m scripts.pipeline --accounts accounts.txt --proxies proxies.txt --limit 1 --keep-open
 ```
-
-Khi thêm tài khoản, gắn mỗi bài với tài khoản và nền tảng rồi truyền thư mục profile của tài khoản vào `Chrome`. Profile hiện tại có thể dùng làm profile mặc định khi chuyển dữ liệu. Luồng Facebook và YouTube có thể đặt cạnh TikTok trong `platforms/`. Khi tích hợp VPN, điều phối việc kết nối, chuyển máy chủ và kiểm tra kết nối ở bước chạy bài, trước khi mở Chrome cho tài khoản tương ứng. Nếu VPN đổi mạng toàn máy, các bài dùng VPN cần chạy tuần tự.

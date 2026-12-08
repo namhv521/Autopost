@@ -1,0 +1,4 @@
+# Mỗi dòng 1 proxy tĩnh (hỗ trợ ip:port, ip:port:user:pass, http://..., socks5://...):
+192.0.2.11:8080
+192.0.2.12:8080:proxy_user:proxy_pass
+socks5://proxy_user:proxy_pass@192.0.2.13:1080

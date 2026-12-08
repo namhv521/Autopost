@@ -1,36 +1,35 @@
-"""Wire up the desktop application and its persistent data."""
+"""Khởi chạy ứng dụng Desktop Autopost TikTok trên nhân Chrome ShardX."""
+
+from __future__ import annotations
+
 import msvcrt
-import os
-import tkinter as tk
 from pathlib import Path
+import tkinter as tk
 from tkinter import messagebox
 
-from autopost.browser.chrome import BrowserProfiles
-from autopost.platforms.tiktok import TikTok
-from autopost.scheduling.queue import PostQueue
-from autopost.ui.desktop import App
+from autopost.ui.shardx_app import ShardXAutopostApp
 
-DATA = Path(os.environ["LOCALAPPDATA"]) / "AutopostTikTok"
+WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = WORKSPACE_ROOT / "data"
 
 
-def main():
+def main() -> None:
     root = tk.Tk()
     root.withdraw()
-    DATA.mkdir(parents=True, exist_ok=True)
-    with (DATA / "app.lock").open("a+b") as lock:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with (DATA_DIR / "app.lock").open("a+b") as lock:
         lock.seek(0)
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError:
-            messagebox.showinfo("Autopost TikTok", "Ứng dụng đã chạy trong một cửa sổ khác.", parent=root)
+            messagebox.showinfo(
+                "Autopost TikTok (ShardX)",
+                "Ứng dụng đang mở trong một cửa sổ khác.",
+                parent=root,
+            )
             root.destroy()
             return
-        posts = PostQueue(DATA / "posts.sqlite3")
-        try:
-            browsers = BrowserProfiles(DATA)
-            App(root, posts, lambda account_id, key: TikTok(browsers.for_account(account_id, key)),
-                browsers.close, DATA / "queued-videos")
-            root.deiconify()
-            root.mainloop()
-        finally:
-            posts.db.close()
+
+        ShardXAutopostApp(root, WORKSPACE_ROOT)
+        root.deiconify()
+        root.mainloop()

@@ -1,0 +1,2 @@
+# Dán trực tiếp các dòng copy từ Excel accounts_tracker.xlsx của AutoregTik (15 cột phân cách bằng Tab):
+2026-11-23 02:30:34	demo@example.test	DemoTikTokPass123!	@demo_profile	https://www.tiktok.com/@demo_profile	01/01/2000	IP: 192.0.2.10 (MuMu #0)	MuMu #0 (Android Device)	Thành công	Mới tạo (Live)	2026-11-23 03:28:24	Dữ liệu minh họa	2. demo@example.test|DemoMailPass123!|TEST_REFRESH_TOKEN|00000000-0000-4000-8000-000000000001	Đã đăng nhập	Đã đăng ký xong (không cần dùng lại)

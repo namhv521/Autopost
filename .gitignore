@@ -1,2 +1,8 @@
 __pycache__/
 .venv/
+.pytest_cache/
+accounts.txt
+proxies.txt
+input_accounts/*
+data/*
+!data/bios.txt
