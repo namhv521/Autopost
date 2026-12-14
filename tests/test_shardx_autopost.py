@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import importlib
+from io import BytesIO
 import json
 from pathlib import Path
 import random
@@ -15,6 +16,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import openpyxl
+from PIL import Image, ImageDraw
 
 from autopost.accounts_reader import (
     AutopostTracker,
@@ -44,6 +46,7 @@ from autopost.browser.proxy_relay import (
 from scripts.context import (
     ActionContext,
     AutopostStepError,
+    MuMuBlankScreenError,
     generate_vietnamese_name,
     parse_tiktok_count,
     pick_random_avatar,
@@ -1192,6 +1195,7 @@ class ShardXAutopostTests(unittest.TestCase):
                 session.foreground_package.side_effect = packages
                 session.dump_nodes.return_value = nodes
                 ctx = Mock(logged_in=False, needs_email_otp=True, otp_code="123456", mumu_session=session)
+                ctx.otp_app_pid = ""
 
                 with self.assertRaisesRegex(AutopostStepError, expected_error):
                     step04.run(ctx)
@@ -1222,6 +1226,112 @@ class ShardXAutopostTests(unittest.TestCase):
 
         self.assertEqual([call.args[0] for call in session.keyevent.call_args_list], [8, 9, 10, 11, 12, 13])
         self.assertTrue(ctx.logged_in)
+
+    def test_login_reports_suspended_account_after_email_continue(self):
+        step02 = importlib.import_module("scripts.02_vao_tiktok_va_dang_nhap")
+        email_field = {"text": "Email address", "cls": "android.widget.EditText"}
+        continue_button = {"text": "Continue", "cls": "android.widget.Button"}
+        form = [email_field, continue_button]
+        session = Mock()
+        session.dump_nodes.side_effect = [
+            form,
+            form,
+            [*form, {"text": "Account is currently suspended", "cls": "android.widget.TextView"}],
+        ]
+        account = parse_accounts_text(USER_SAMPLE_ROW)[0][0]
+        ctx = ActionContext(account, Path("."), Path("."), mumu_session=session, save_screenshots=False)
+        ctx.sleep_fn = Mock()
+
+        with self.assertRaisesRegex(AutopostStepError, "currently suspended"):
+            step02.run(ctx)
+        session.tap_node.assert_called_once_with(continue_button)
+
+    def test_blank_otp_screen_must_persist_for_30_seconds(self):
+        step04 = importlib.import_module("scripts.04_nhap_ma_otp_dang_nhap")
+        studio = "com.ss.android.tt.creator"
+        session = Mock(active_package=studio)
+        session.foreground_package.return_value = studio
+        session.dump_nodes.return_value = [
+            {"text": "Verify email", "cls": "android.widget.TextView"},
+            {"text": "Enter 6-digit code", "cls": "android.widget.EditText", "bounds": "[10,10][90,50]"},
+        ]
+        ctx = Mock(logged_in=False, needs_email_otp=True, otp_code="123456", mumu_session=session, captcha_wait_timeout=20)
+        image = Image.new("RGB", (720, 1600), "white")
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((0, 0, 720, 25), fill="black")
+        png = BytesIO()
+        image.save(png, format="PNG")
+        session.controller._adb_bytes.return_value = png.getvalue()
+        self.assertEqual(step04._blank_screen_color(session), "trắng")
+
+        draw.rectangle((70, 1200, 650, 1300), fill="red")
+        button_png = BytesIO()
+        image.save(button_png, format="PNG")
+        session.controller._adb_bytes.return_value = button_png.getvalue()
+        self.assertEqual(step04._blank_screen_color(session), "")
+        dark_png = BytesIO()
+        Image.new("RGB", (720, 1600), (18, 18, 18)).save(dark_png, format="PNG")
+        session.controller._adb_bytes.return_value = dark_png.getvalue()
+        self.assertEqual(step04._blank_screen_color(session), "đen")
+
+        elapsed = [0.0]
+        def advance(seconds):
+            elapsed[0] += seconds
+        ctx.sleep_fn = advance
+        with (
+            patch.object(step04.time, "sleep"),
+            patch.object(step04.time, "monotonic", side_effect=lambda: elapsed[0]),
+            patch.object(step04, "capture_step_screenshot"),
+        ):
+            with self.assertRaisesRegex(MuMuBlankScreenError, "đen sau 30 giây"):
+                step04.run(ctx)
+        self.assertEqual(elapsed[0], 30.0)
+
+    def test_pipeline_restarts_current_account_once_for_white_otp_screen(self):
+        account = parse_accounts_text(USER_SAMPLE_ROW)[0][0]
+        ctx = ActionContext(account, Path("."), Path("."), step_delay_range=(0, 0))
+        calls = []
+        first_session = Mock(vm_index="2")
+        first_session.controller.list_vms.return_value = []
+        second_session = Mock(vm_index="3")
+        sessions = iter((first_session, second_session))
+        step01, step02, step03, step04 = ACTION_MODULES[:4]
+
+        def run_step(name, current):
+            calls.append(name)
+            if name == step01:
+                current.mumu_session = next(sessions)
+            if name == step03:
+                current.otp_code = "123456"
+            if name == step04:
+                raise MuMuBlankScreenError("white screen")
+
+        def load_step(name):
+            return Mock(ACTION_NAME=name, run=lambda current: run_step(name, current))
+
+        with patch("scripts.pipeline._load_action", side_effect=load_step):
+            with self.assertRaises(MuMuBlankScreenError):
+                run_account_pipeline(ctx, action_modules=ACTION_MODULES[:4])
+        self.assertEqual(calls, [*ACTION_MODULES[:4], *ACTION_MODULES[:4], ACTION_MODULES[-1]])
+        first_session.close.assert_called_once()
+        second_session.close.assert_not_called()
+
+    def test_native_crash_matches_only_the_otp_process(self):
+        controller = Mock()
+        studio = "com.ss.android.tt.creator"
+        session = MuMuDeviceSession(controller, "1", "Android Device", "adb")
+        controller._adb.return_value = Mock(
+            returncode=0,
+            stdout=(
+                f"ApplicationExitInfo #0:\n pid=6399\n process={studio}\n reason=5 (APP CRASH(NATIVE))\n"
+                f"ApplicationExitInfo #1:\n pid=4096\n process={studio}:jobInfoSchedulerService\n"
+                " reason=5 (APP CRASH(NATIVE))\n"
+                f"ApplicationExitInfo #2:\n pid=3182\n process={studio}\n reason=10 (USER REQUESTED)\n"
+            ),
+        )
+        self.assertTrue(session.app_pid_had_native_crash(studio, "6399"))
+        self.assertFalse(session.app_pid_had_native_crash(studio, "4096"))
+        self.assertFalse(session.app_pid_had_native_crash(studio, "3182"))
 
     def test_foreground_package_uses_current_window_focus(self):
         controller = Mock()

@@ -275,6 +275,7 @@ def fetch_otp_from_socialautopro_v2(
     wait_after_read_seconds: float = 30.0,
     max_email_age_minutes: float = 10.0,
     max_wait_seconds: float = 180.0,
+    previous_code: str = "",
     on_progress=None,
     stop_event=None,
     sleep_fn=time.sleep,
@@ -415,7 +416,13 @@ def fetch_otp_from_socialautopro_v2(
                                         except Exception:
                                             pass
 
-                            if chosen_code:
+                            if chosen_code and chosen_code == previous_code:
+                                last_err = "Hộp thư vẫn hiển thị mã OTP đã dùng. Đang chờ mã mới."
+                                try:
+                                    mail_page.keyboard.press("Escape")
+                                except Exception:
+                                    pass
+                            elif chosen_code:
                                 try:
                                     mail_page.evaluate(
                                         "(c) => navigator.clipboard && navigator.clipboard.writeText(c).catch(() => {})",
@@ -507,6 +514,7 @@ def run(ctx: ActionContext) -> ActionContext:
         wait_after_read_seconds=ctx.otp_wait_seconds,
         max_email_age_minutes=10.0,
         max_wait_seconds=ctx.otp_max_wait_seconds,
+        previous_code=ctx.otp_code,
         on_progress=ctx.on_progress,
         stop_event=ctx.stop_event,
         sleep_fn=ctx.sleep_fn,

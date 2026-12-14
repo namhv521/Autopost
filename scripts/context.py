@@ -47,6 +47,10 @@ class AutopostStepError(RuntimeError):
     """Lỗi có kiểm soát tại một bước trong luồng scripts/."""
 
 
+class MuMuBlankScreenError(AutopostStepError):
+    """Màn hình trắng hoặc đen kéo dài sau khi gửi OTP."""
+
+
 def generate_vietnamese_name(rng: random.Random | None = None) -> str:
     """Sinh tên tiếng Việt hai âm tiết gồm một họ và một tên."""
     r = rng or random
@@ -369,6 +373,7 @@ class ActionContext:
     needs_email_otp: bool = False
     otp_code: str = ""
     otp_sent_at: datetime | None = None
+    otp_app_pid: str = ""
     last_login_at: str = ""
     detected_username: str = ""
     chosen_avatar: Path | None = None

@@ -330,7 +330,7 @@ def run(ctx: ActionContext) -> ActionContext:
 
         # 0. Kiểm tra lỗi đăng nhập rõ ràng
         err_m = _FATAL_LOGIN_ERR_RE.search(screen_txt)
-        if err_m and login_submitted:
+        if err_m and (email_entered or login_submitted):
             capture_step_screenshot(ctx, "02_login_error")
             raise AutopostStepError(f"TikTok báo lỗi khi đăng nhập: {err_m.group(0)}")
 
@@ -381,6 +381,7 @@ def run(ctx: ActionContext) -> ActionContext:
 
             ctx.needs_email_otp = True
             ctx.otp_sent_at = datetime.now()
+            ctx.otp_app_pid = session.app_pid(pkg)
             capture_step_screenshot(ctx, "02_otp_required")
             ctx.progress(
                 "Đã tới màn hình Verify email (nhập mã OTP) -> chuyển sang bước 03 mở Chrome ẩn trên máy tính lấy mã!"

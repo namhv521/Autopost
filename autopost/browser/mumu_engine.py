@@ -1123,6 +1123,30 @@ class MuMuDeviceSession:
         focus = re.search(r"(?m)^\s*mCurrentFocus=[^\r\n]*?\s([\w.]+)/[^\s}]+", result.stdout)
         return focus.group(1) if focus else ""
 
+    def app_pid(self, package: str) -> str:
+        try:
+            result = self.controller._adb(self.serial, "shell", "pidof", package, timeout=5)
+            pid = result.stdout.strip()
+            return pid if result.returncode == 0 and pid.isdecimal() else ""
+        except (OSError, subprocess.TimeoutExpired, MuMuEngineError):
+            return ""
+
+    def app_pid_had_native_crash(self, package: str, pid: str) -> bool:
+        if not pid or not package:
+            return False
+        try:
+            result = self.controller._adb(self.serial, "shell", "dumpsys", "activity", "exit-info", package, timeout=8)
+        except (OSError, subprocess.TimeoutExpired, MuMuEngineError):
+            return False
+        if result.returncode != 0:
+            return False
+        return any(
+            re.search(rf"(?m)^\s*pid={re.escape(pid)}\s*$", entry)
+            and re.search(rf"(?m)^\s*process={re.escape(package)}\s*$", entry)
+            and re.search(r"(?m)^\s*reason=5\s*\(APP CRASH\(NATIVE\)\)", entry)
+            for entry in result.stdout.split("ApplicationExitInfo #")[1:]
+        )
+
     def tap(self, x: int, y: int) -> None:
         self.controller._adb(self.serial, "shell", "input", "tap", str(int(x)), str(int(y)), timeout=15)
 

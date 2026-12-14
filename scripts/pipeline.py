@@ -33,7 +33,7 @@ from autopost.accounts_reader import (
 )
 from autopost.browser.mumu_engine import MuMuController, MuMuEngineError
 from autopost.browser.proxy_relay import LocalProxyRelay, ProxyConfig, parse_proxies_text
-from scripts.context import DEFAULT_DELAY_RANGE, ActionContext, wait_between_actions
+from scripts.context import DEFAULT_DELAY_RANGE, ActionContext, MuMuBlankScreenError, wait_between_actions
 
 MAIN_ACTION_MODULES: tuple[str, ...] = (
     "01_mo_shardx_va_gan_proxy",
@@ -175,15 +175,37 @@ def run_account_pipeline(
 
     min_step_delay, max_step_delay = ctx.step_delay_range
     cleanup_done = False
+    retried_blank_screen = False
 
     try:
         total_steps = len(action_modules)
-        for idx, mod_name in enumerate(action_modules):
+        idx = 0
+        while idx < total_steps:
             ctx.check_cancelled()
+            mod_name = action_modules[idx]
             mod = _load_action(mod_name)
             action_label = getattr(mod, "ACTION_NAME", mod_name)
             ctx.progress(f"▶ Chạy script [{action_label}]...")
-            mod.run(ctx)
+            try:
+                mod.run(ctx)
+            except MuMuBlankScreenError as err:
+                session = ctx.mumu_session
+                if retried_blank_screen or session is None or idx != 3 or action_modules[:4] != MAIN_ACTION_MODULES[:4]:
+                    raise
+                ctx.check_cancelled()
+                retried_blank_screen = True
+                ctx.emit_stage(action_label, f"{err} Đang đóng MuMu để chạy lại tài khoản một lần.")
+                session.close(on_progress=ctx.progress)
+                if any(vm.index == session.vm_index and vm.is_started for vm in session.controller.list_vms()):
+                    raise MuMuBlankScreenError(f"{err} Chưa tắt được MuMu để chạy lại.") from err
+                ctx.mumu_session = None
+                ctx.vm_index = ctx.vm_name = ctx.serial = ""
+                ctx.needs_email_otp = False
+                ctx.otp_sent_at = None
+                ctx.otp_app_pid = ""
+                ctx.emit_fields({"completed_stage": "", "otp_code": ""})
+                idx = 0
+                continue
             ctx.emit_fields({"completed_stage": action_label})
 
             next_name = action_modules[idx + 1] if (idx + 1) < total_steps else cleanup_module
@@ -196,6 +218,7 @@ def run_account_pipeline(
                     on_progress=ctx.on_progress,
                     sleep_fn=sleep_fn,
                 )
+            idx += 1
 
         if cleanup_module:
             cleanup_mod = _load_action(cleanup_module)

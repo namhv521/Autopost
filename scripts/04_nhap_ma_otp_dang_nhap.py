@@ -4,13 +4,25 @@ from __future__ import annotations
 
 from datetime import datetime
 import importlib
+from io import BytesIO
 import re
+from subprocess import TimeoutExpired
 import time
 
-from autopost.browser.mumu_engine import all_nodes_text, find_all_nodes, find_node, parse_bounds
-from scripts.context import ActionContext, AutopostStepError, capture_step_screenshot
+from PIL import Image, ImageChops
+
+from autopost.browser.mumu_engine import (
+    MuMuDeviceSession,
+    MuMuEngineError,
+    all_nodes_text,
+    find_all_nodes,
+    find_node,
+    parse_bounds,
+)
+from scripts.context import ActionContext, AutopostStepError, MuMuBlankScreenError, capture_step_screenshot
 
 ACTION_NAME = "04_nhap_ma_otp_dang_nhap"
+BLANK_SCREEN_WAIT = 30.0
 
 _login_mod = importlib.import_module("scripts.02_vao_tiktok_va_dang_nhap")
 _is_logged_in_screen = _login_mod._is_logged_in_screen
@@ -77,6 +89,25 @@ def _abort_otp(ctx: ActionContext, message: str) -> None:
     raise AutopostStepError(message)
 
 
+def _blank_screen_color(session: MuMuDeviceSession) -> str:
+    try:
+        png = session.controller._adb_bytes(session.serial, "exec-out", "screencap", "-p", timeout=5)
+        with Image.open(BytesIO(png)) as image:
+            width, height = image.size
+            content = image.crop((0, height // 25, width, height - height // 25))
+            red, green, blue = content.convert("RGB").resize((90, 160), Image.Resampling.BOX).split()
+            darkest = ImageChops.darker(ImageChops.darker(red, green), blue)
+            min_pixels = darkest.width * darkest.height * 0.999
+            if sum(darkest.histogram()[248:]) >= min_pixels:
+                return "trắng"
+            brightest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+            if sum(brightest.histogram()[:25]) >= min_pixels:
+                return "đen"
+    except (OSError, ValueError, TypeError, TimeoutExpired, MuMuEngineError):
+        pass
+    return ""
+
+
 def run(ctx: ActionContext) -> ActionContext:
     """Điền mã xác minh 6 chữ số vào MuMuPlayer và chờ đăng nhập thành công."""
     ctx.check_cancelled()
@@ -92,10 +123,16 @@ def run(ctx: ActionContext) -> ActionContext:
 
     expected_package = session.active_package or session.studio_package or session.tiktok_package
 
+    def abort_if_native_crash() -> None:
+        if ctx.otp_app_pid and session.app_pid_had_native_crash(expected_package, ctx.otp_app_pid):
+            capture_step_screenshot(ctx, "04_otp_native_crash")
+            _abort_otp(ctx, "TikTok Studio bị crash native trên MuMu trong phiên xác minh OTP. Android báo APP CRASH(NATIVE).")
+
     def require_foreground() -> None:
         ctx.check_cancelled()
         package = session.foreground_package()
         if not expected_package or package != expected_package:
+            abort_if_native_crash()
             _abort_otp(
                 ctx,
                 f"Dừng nhập OTP: ứng dụng đang hiển thị là {package or 'không xác định'}, "
@@ -107,6 +144,7 @@ def run(ctx: ActionContext) -> ActionContext:
     require_foreground()
     otp_edit, tap_coords = find_otp_input_target(nodes)
     if otp_edit is None and tap_coords is None:
+        abort_if_native_crash()
         _abort_otp(ctx, "Dừng nhập OTP: không tìm thấy ô nhập mã trên màn hình xác minh email.")
 
     if otp_edit is not None:
@@ -144,8 +182,22 @@ def run(ctx: ActionContext) -> ActionContext:
     password_filled_after_otp = False
     deadline = time.monotonic() + ctx.captcha_wait_timeout
     captcha_notified = False
-    while time.monotonic() < deadline:
+    blank_since = None
+    while blank_since is not None or time.monotonic() < deadline:
         ctx.check_cancelled()
+        color = _blank_screen_color(session) if session.foreground_package() == expected_package else ""
+        if color:
+            now = time.monotonic()
+            if blank_since is None:
+                blank_since = now
+                ctx.progress(f"Phát hiện màn hình {color} sau OTP. Chờ 30 giây để kiểm tra lại.")
+            elif now - blank_since >= BLANK_SCREEN_WAIT:
+                capture_step_screenshot(ctx, "04_otp_blank_screen")
+                ctx.check_cancelled()
+                raise MuMuBlankScreenError(f"Màn hình MuMu vẫn {color} sau 30 giây ở bước xác minh OTP.")
+            ctx.sleep_fn(min(2.0, BLANK_SCREEN_WAIT - (now - blank_since)))
+            continue
+        blank_since = None
         raw_nodes = session.dump_nodes()
         cur_nodes = extract_topmost_login_layer(raw_nodes)
         screen_txt = all_nodes_text(cur_nodes)
@@ -199,4 +251,5 @@ def run(ctx: ActionContext) -> ActionContext:
         time.sleep(1.5)
 
     capture_step_screenshot(ctx, "04_otp_login_timeout")
+    abort_if_native_crash()
     raise AutopostStepError("Đã nhập mã OTP nhưng chưa vào được màn hình chính TikTok Studio trên MuMuPlayer.")
